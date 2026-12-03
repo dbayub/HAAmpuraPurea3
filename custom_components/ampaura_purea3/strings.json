@@ -1,0 +1,31 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to an Ampaura Purea 3",
+        "description": "Enter the appliance's Bluetooth address."
+      },
+      "bluetooth_confirm": {
+        "title": "Add Ampaura Purea 3",
+        "description": "Add {name} to Home Assistant?"
+      }
+    },
+    "error": {
+      "invalid_address": "Enter a Bluetooth address in the form AA:BB:CC:DD:EE:FF."
+    },
+    "abort": {
+      "already_configured": "This appliance is already configured.",
+      "not_supported": "This Bluetooth device is not an Ampaura Purea 3."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "serial_number": {
+        "name": "Serial number"
+      },
+      "battery_level": {
+        "name": "Battery level"
+      }
+    }
+  }
+}
