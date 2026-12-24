@@ -2,23 +2,33 @@
   "config": {
     "step": {
       "user": {
-        "title": "Connect to an Ampaura Purea 3",
-        "description": "Enter the appliance's Bluetooth address."
-      },
-      "bluetooth_confirm": {
-        "title": "Add Ampaura Purea 3",
-        "description": "Add {name} to Home Assistant?"
+        "title": "Connect to an Ampaura Purea 3 via MQTT",
+        "description": "Enter the two segments from the station's EMS/<group>/<device ID> telemetry topic.",
+        "data": {
+          "topic_group": "Topic group",
+          "device_id": "MQTT device ID"
+        }
       }
     },
     "error": {
-      "invalid_address": "Enter a Bluetooth address in the form AA:BB:CC:DD:EE:FF."
+      "invalid_topic_component": "Use 1–128 letters, digits, underscores, or hyphens."
     },
     "abort": {
-      "already_configured": "This appliance is already configured.",
-      "not_supported": "This Bluetooth device is not an Ampaura Purea 3."
+      "already_configured": "This appliance is already configured."
     }
   },
   "entity": {
+    "switch": {
+      "ac": {
+        "name": "AC output"
+      },
+      "dc": {
+        "name": "DC output"
+      },
+      "usb": {
+        "name": "USB output"
+      }
+    },
     "sensor": {
       "serial_number": {
         "name": "Serial number"

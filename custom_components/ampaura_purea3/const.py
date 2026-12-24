@@ -3,6 +3,7 @@
 from homeassistant.const import Platform
 
 DOMAIN = "ampaura_purea3"
-MANUFACTURER_ID = 0x00C0
-DEVICE_NAME_PREFIX = "AMP"
-PLATFORMS = [Platform.SENSOR]
+CONF_TOPIC_GROUP = "topic_group"
+CONF_DEVICE_ID = "device_id"
+DEFAULT_TOPIC_GROUP = "49152"
+PLATFORMS = [Platform.SENSOR, Platform.SWITCH]

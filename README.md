@@ -1,19 +1,44 @@
 # Ampaura Purea 3 for Home Assistant
 
-The Ampaura Purea 3 is a portable LiFePO4 power station. This custom
-integration discovers it over Bluetooth Low Energy and adds a serial-number
-sensor and a battery-level sensor. Setup can use Bluetooth discovery or a
-device's Bluetooth address.
+This custom integration subscribes to an Ampaura Purea 3's MQTT telemetry and
+provides serial-number and battery-level sensors and AC, DC, and USB output
+switches. It uses Home Assistant's
+configured MQTT integration; it does not run a broker.
 
-The implementation is based on the supplied Wireshark capture. It subscribes
-to the observed writable/notifiable GATT characteristic, sends the captured
-read-only `NOVA` information request, and extracts the station serial from the
-reply. The battery-level sensor decodes the one-byte state-of-charge record
-(`0x0f`) from periodic notifications. Other electrical telemetry and control
-commands are not exposed yet because their field meanings or safe command
-encoding are not sufficiently established. Notification payloads are not
-stored as entity attributes because they include local network details.
+## Setup
 
-Install `custom_components/ampaura_purea3` under Home Assistant's
-`custom_components` directory, restart Home Assistant, then add **Ampaura
-Purea 3** from the Integrations page.
+1. In **Settings > Marketplace**, select **Add from link**, enter
+   `https://github.com/dbayub/HAAmpuraPurea3`, and install the integration.
+   Alternatively, copy `custom_components/ampaura_purea3` into Home
+   Assistant's `custom_components` directory and restart Home Assistant.
+2. Configure Home Assistant's MQTT integration to connect to your local broker.
+3. Configure your network and broker so the station connects to that broker.
+   The observed station resolves `emsau-mqtt.ampauraconnect.com` and uses
+   MQTT 3.1 on port 1883. A local DNS override may redirect it, provided the
+   station uses that DNS server and the broker accepts its connection and
+   publishes. Broker authentication and network routing are separate setup
+   tasks. The captured connection is unencrypted, so restrict the broker to
+   trusted networks and do not expose it to the internet.
+4. Add **Ampaura Purea 3** in Home Assistant and enter the topic group and MQTT
+   device ID from `EMS/<group>/<device ID>`. These are not the Bluetooth
+   address or necessarily the printed serial number.
+
+Existing Bluetooth-based entries must be removed and re-added with the MQTT
+topic identifiers. Existing BLE entities will not be automatically migrated.
+
+The station must publish telemetry before the sensors obtain values; the
+integration does not request telemetry or start the station. Sensor availability
+reflects the broker connection, not proof the station is online.
+
+Output switches require output telemetry received within the last 60 seconds.
+Commands preserve the most recently reported states of the other outputs and
+wait up to 40 seconds for an acknowledgment and subsequent matching telemetry.
+A failed or timed-out command requires fresh telemetry before another attempt.
+Avoid controlling outputs from another client at the same time: its changes
+could occur between the latest telemetry and a command. Commands use a random
+four-byte header field; operation with the station has not been independently
+verified by this integration.
+
+Lighting commands, charging controls, and historical statistics are not exposed
+because their framing and field meanings have not been verified. Raw payloads
+are not stored as entity attributes because they can include network details.

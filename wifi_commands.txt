@@ -1,0 +1,20 @@
+Command Sequence:
+    AC On
+    AC Off
+    DC On
+    DC Off
+    USB On
+    USB Off
+    Lighting Always On
+    Lighting Breathing
+    Lighting Breathing (Chroma)
+    Lighting Flashing
+    Lighting SOS
+    Lighting Off
+    Statistics
+    State of Charge Stats
+    Charging Stats
+    Fast Charging
+    Normal Charging
+    Charging Slider 
+    Change Network

@@ -1,0 +1,15 @@
+AC ON Success
+AC OFF Success
+DC ON Success
+DC OFF Success
+USB ON Failure
+USB ON Success
+USB OFF Failure
+USB OFF Success
+AC ON Success
+DC ON Failure
+DC ON Success
+USB ON Success
+AC OFF Success
+DC OFF Success
+USB OFF Success

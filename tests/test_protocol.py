@@ -16,17 +16,19 @@ assert _SPEC is not None and _SPEC.loader is not None
 _PROTOCOL = importlib.util.module_from_spec(_SPEC)
 sys.modules[_SPEC.name] = _PROTOCOL
 _SPEC.loader.exec_module(_PROTOCOL)
-DEVICE_INFO_REQUEST = _PROTOCOL.DEVICE_INFO_REQUEST
 extract_serial = _PROTOCOL.extract_serial
 parse_nova_message = _PROTOCOL.parse_nova_message
+valid_topic_component = _PROTOCOL.valid_topic_component
 
 
 class ProtocolTests(unittest.TestCase):
     """Verify the observed query and identity parsing."""
 
-    def test_device_info_request_matches_nova_protocol(self) -> None:
-        self.assertTrue(DEVICE_INFO_REQUEST.startswith(b"NOVA"))
-        self.assertEqual(len(DEVICE_INFO_REQUEST), 64)
+    def test_topic_components_reject_wildcards_and_separators(self) -> None:
+        self.assertTrue(valid_topic_component("24902A500000087"))
+        for value in ("", "a/b", "+", "#", " space", "a" * 129):
+            with self.subTest(value=value):
+                self.assertFalse(valid_topic_component(value))
 
     def test_extract_serial_from_notification(self) -> None:
         notification = b"\x00NOVA\x00AMP24902000087\x00"
@@ -71,6 +73,20 @@ class ProtocolTests(unittest.TestCase):
     def test_rejects_mismatched_message_length(self) -> None:
         with self.assertRaises(ValueError):
             parse_nova_message(b"NOVA" + bytes(28))
+
+    def test_build_output_command_matches_captured_layout(self) -> None:
+        command = _PROTOCOL.build_output_command(
+            0x0F, bytes.fromhex("6b 9b 8d 19"), bytes.fromhex("37 dc 1c")
+        )
+        self.assertEqual(
+            command,
+            bytes.fromhex(
+                "4e4f564100010100000002000000000013006b9b8d1937dc1c7f"
+                "0100000000000a00ff80000001000f"
+            ),
+        )
+        message = parse_nova_message(command)
+        self.assertEqual(message.records[0].value, b"\x0f")
 
 
 if __name__ == "__main__":

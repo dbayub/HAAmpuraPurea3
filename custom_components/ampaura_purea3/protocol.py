@@ -1,18 +1,17 @@
-"""Small, capture-backed pieces of the Purea 3 Bluetooth protocol."""
+"""Small, capture-backed pieces of the Purea 3 NOVA protocol."""
 
 from __future__ import annotations
 
 import re
 from dataclasses import dataclass
 
-# Read-only NOVA request observed before the device's initial information reply.
-DEVICE_INFO_REQUEST = bytes.fromhex(
-    "4e4f5641 0001 01 00000004 00000001 002a 0023528e931a "
-    "000100010000000000 "
-    "0400ff0000000000 2000ff0000000000 0100ff0000000000 0600ff0000000000"
-)
-
 _SERIAL_PATTERN = re.compile(rb"\bAMP[A-Z0-9]{6,20}\b")
+_TOPIC_COMPONENT_PATTERN = re.compile(r"[A-Za-z0-9_-]{1,128}")
+
+
+def valid_topic_component(value: str) -> bool:
+    """Reject MQTT wildcards and topic separators in a device identifier."""
+    return _TOPIC_COMPONENT_PATTERN.fullmatch(value) is not None
 
 
 @dataclass(frozen=True)
@@ -90,3 +89,16 @@ def extract_serial(payload: bytes) -> str | None:
     if match is None:
         return None
     return match.group().decode("ascii")
+
+
+def build_output_command(state: int, header_field: bytes, request_id: bytes) -> bytes:
+    """Build the captured output-state command format."""
+    if not 0 <= state <= 0xFF or len(header_field) != 4 or len(request_id) != 3:
+        raise ValueError("Invalid output command fields")
+    return (
+        bytes.fromhex("4e 4f 56 41 00 01 01 00 00 00 02 00 00 00 00 00 13 00")
+        + header_field
+        + request_id
+        + bytes.fromhex("7f 01 00 00 00 00 00 0a 00 ff 80 00 00 01 00")
+        + bytes([state])
+    )
