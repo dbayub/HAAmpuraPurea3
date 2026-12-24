@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Connect to an Ampaura Purea 3 via MQTT",
-        "description": "Enter the two segments from the station's EMS/<group>/<device ID> telemetry topic.",
+        "description": "Enter the two segments from the station's telemetry topic, for example EMS/49152/device_id.",
         "data": {
           "topic_group": "Topic group",
           "device_id": "MQTT device ID"

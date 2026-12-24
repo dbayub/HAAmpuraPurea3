@@ -1,6 +1,7 @@
 """Tests for capture-backed Ampaura protocol helpers."""
 
 import importlib.util
+import json
 from pathlib import Path
 import sys
 import unittest
@@ -29,6 +30,15 @@ class ProtocolTests(unittest.TestCase):
         for value in ("", "a/b", "+", "#", " space", "a" * 129):
             with self.subTest(value=value):
                 self.assertFalse(valid_topic_component(value))
+
+    def test_setup_description_has_no_topic_placeholder_tags(self) -> None:
+        component = _PROTOCOL_PATH.parent
+        for path in (component / "strings.json", component / "translations" / "en.json"):
+            with self.subTest(path=path):
+                translations = json.loads(path.read_text(encoding="utf-8"))
+                description = translations["config"]["step"]["user"]["description"]
+                self.assertNotIn("<", description)
+                self.assertNotIn(">", description)
 
     def test_extract_serial_from_notification(self) -> None:
         notification = b"\x00NOVA\x00AMP24902000087\x00"
