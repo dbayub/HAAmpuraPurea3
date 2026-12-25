@@ -34,13 +34,33 @@ class NovaMessage:
     complete: bool
 
     @property
-    def battery_percentage(self) -> int | None:
-        """Return the validated state-of-charge record, when present."""
+    def battery_percentage(self) -> float | None:
+        """Return the observed state of charge, in tenths of a percent."""
+        if self.frame_type != 2:
+            return None
         for record in reversed(self.records):
-            if record.tag == 0x0F and len(record.value) == 1:
-                percentage = record.value[0]
-                if percentage <= 100:
-                    return percentage
+            if (
+                record.tag == 0x05
+                and record.metadata == b"\xff\x00\x00\x00"
+                and len(record.value) == 22
+            ):
+                tenths = int.from_bytes(record.value[:2], "little")
+                if tenths <= 1000:
+                    return tenths / 10
+        return None
+
+    @property
+    def solar_power(self) -> int | None:
+        """Return the observed solar input power in watts."""
+        if self.frame_type != 2:
+            return None
+        for record in reversed(self.records):
+            if (
+                record.tag == 0x23
+                and record.metadata == b"\xff\x00\x00\x00"
+                and len(record.value) == 54
+            ):
+                return int.from_bytes(record.value[7:9], "little")
         return None
 
 

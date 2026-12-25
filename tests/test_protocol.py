@@ -50,6 +50,7 @@ class ProtocolTests(unittest.TestCase):
 
     def test_parse_periodic_state_of_charge_record(self) -> None:
         body = bytes.fromhex("00 80 01 00 00 00 00 00")
+        body += bytes.fromhex("05 00 ff 00 00 00 16 00 62 02") + bytes(20)
         body += bytes.fromhex("0f 00 ff 00 00 00 01 00 64")
         body += bytes.fromhex("04 00 ff 00 00 00 0f 00")
         body += b"AMP24902000087\x00"
@@ -62,12 +63,12 @@ class ProtocolTests(unittest.TestCase):
         message = parse_nova_message(bytes(frame))
 
         self.assertEqual(message.frame_type, 0x02)
-        self.assertEqual(message.battery_percentage, 100)
+        self.assertEqual(message.battery_percentage, 61.0)
         self.assertTrue(message.complete)
 
     def test_parse_truncated_record_without_discarding_complete_records(self) -> None:
         body = bytes.fromhex("00 80 01 00 00 00 00 00")
-        body += bytes.fromhex("0f 00 ff 00 00 00 01 00 64")
+        body += bytes.fromhex("05 00 ff 00 00 00 16 00 58 02") + bytes(20)
         body += bytes.fromhex("07 00 ff 00 00 00 b8 00")
         frame = bytearray(b"NOVA\x00\x01\x02\x00")
         frame.extend(bytes.fromhex("00 00 40 00 00 00 00 00"))
@@ -77,8 +78,52 @@ class ProtocolTests(unittest.TestCase):
 
         message = parse_nova_message(bytes(frame))
 
-        self.assertEqual(message.battery_percentage, 100)
+        self.assertEqual(message.battery_percentage, 60.0)
         self.assertFalse(message.complete)
+
+    def test_charge_requires_telemetry_record_and_valid_range(self) -> None:
+        record = _PROTOCOL.NovaRecord
+        message = _PROTOCOL.NovaMessage
+        valid = b"\xff\x00\x00\x00"
+        for raw, expected in ((0, 0), (1, 0.1), (1000, 100), (1001, None)):
+            with self.subTest(raw=raw):
+                item = record(5, valid, raw.to_bytes(2, "little") + bytes(20))
+                self.assertEqual(
+                    message(2, 0, bytes(8), (item,), True).battery_percentage,
+                    expected,
+                )
+        for item in (
+            record(15, valid, b"\x64"),
+            record(5, valid, bytes(21)),
+            record(5, b"\xff\x80\x00\x00", bytes(22)),
+        ):
+            self.assertIsNone(
+                message(2, 0, bytes(8), (item,), True).battery_percentage
+            )
+        item = record(5, valid, bytes(22))
+        self.assertIsNone(
+            message(1, 0, bytes(8), (item,), True).battery_percentage
+        )
+
+    def test_solar_power_record(self) -> None:
+        record = _PROTOCOL.NovaRecord
+        message = _PROTOCOL.NovaMessage
+        metadata = b"\xff\x00\x00\x00"
+        for watts in (0, 508, 511):
+            with self.subTest(watts=watts):
+                data = bytes(7) + watts.to_bytes(2, "little") + bytes(45)
+                item = record(0x23, metadata, data)
+                self.assertEqual(
+                    message(2, 0, bytes(8), (item,), True).solar_power, watts
+                )
+        for item in (
+            record(0x23, metadata, bytes(53)),
+            record(0x23, b"\xff\x80\x00\x00", bytes(54)),
+            record(0x22, metadata, bytes(54)),
+        ):
+            self.assertIsNone(message(2, 0, bytes(8), (item,), True).solar_power)
+        item = record(0x23, metadata, bytes(54))
+        self.assertIsNone(message(1, 0, bytes(8), (item,), True).solar_power)
 
     def test_rejects_mismatched_message_length(self) -> None:
         with self.assertRaises(ValueError):

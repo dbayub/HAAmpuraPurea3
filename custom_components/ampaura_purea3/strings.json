@@ -35,6 +35,9 @@
       },
       "battery_level": {
         "name": "Battery level"
+      },
+      "solar_power": {
+        "name": "Solar input power"
       }
     }
   }

@@ -1,8 +1,8 @@
 # Ampaura Purea 3 for Home Assistant
 
 This custom integration subscribes to an Ampaura Purea 3's MQTT telemetry and
-provides serial-number and battery-level sensors and AC, DC, and USB output
-switches. It uses Home Assistant's
+provides serial-number, battery-level, and solar input power sensors and AC,
+DC, and USB output switches. It uses Home Assistant's
 configured MQTT integration; it does not run a broker.
 
 ## Setup
@@ -29,6 +29,9 @@ topic identifiers. Existing BLE entities will not be automatically migrated.
 The station must publish telemetry before the sensors obtain values; the
 integration does not request telemetry or start the station. Sensor availability
 reflects the broker connection, not proof the station is online.
+Battery charge is decoded from the reported value in tenths of a percent;
+this mapping matches the labeled charging capture.
+Solar input power is reported in watts based on the same capture.
 
 Output switches require output telemetry received within the last 60 seconds.
 Commands preserve the most recently reported states of the other outputs and

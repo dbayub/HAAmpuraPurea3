@@ -29,7 +29,8 @@ class ApplianceData:
     """Values decoded from the appliance's MQTT messages."""
 
     serial: str | None = None
-    battery_percentage: int | None = None
+    battery_percentage: float | None = None
+    solar_power: int | None = None
     notification_length: int | None = None
     output_state: int | None = None
 
@@ -162,6 +163,11 @@ class AmpauraCoordinator(DataUpdateCoordinator[ApplianceData]):
                     nova.battery_percentage
                     if nova.battery_percentage is not None
                     else previous.battery_percentage
+                ),
+                solar_power=(
+                    nova.solar_power
+                    if nova.solar_power is not None
+                    else previous.solar_power
                 ),
                 notification_length=len(message.payload),
                 output_state=output_state,

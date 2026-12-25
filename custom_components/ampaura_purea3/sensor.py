@@ -8,7 +8,7 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import PERCENTAGE
+from homeassistant.const import PERCENTAGE, UnitOfPower
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -29,6 +29,7 @@ async def async_setup_entry(
         [
             AmpauraSerialSensor(coordinator, entry),
             AmpauraBatteryLevelSensor(coordinator, entry),
+            AmpauraSolarPowerSensor(coordinator, entry),
         ]
     )
 
@@ -86,7 +87,7 @@ class AmpauraSerialSensor(AmpauraSensor):
 
 
 class AmpauraBatteryLevelSensor(AmpauraSensor):
-    """Expose the validated state-of-charge percentage."""
+    """Expose the observed state-of-charge percentage."""
 
     _attr_device_class = SensorDeviceClass.BATTERY
     _attr_native_unit_of_measurement = PERCENTAGE
@@ -98,6 +99,24 @@ class AmpauraBatteryLevelSensor(AmpauraSensor):
         super().__init__(coordinator, entry, "battery_level")
 
     @property
-    def native_value(self) -> int | None:
+    def native_value(self) -> float | None:
         """Return the battery level."""
         return self.coordinator.data.battery_percentage
+
+
+class AmpauraSolarPowerSensor(AmpauraSensor):
+    """Expose the observed solar input power."""
+
+    _attr_device_class = SensorDeviceClass.POWER
+    _attr_native_unit_of_measurement = UnitOfPower.WATT
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_translation_key = "solar_power"
+
+    def __init__(self, coordinator: AmpauraCoordinator, entry: ConfigEntry) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator, entry, "solar_power")
+
+    @property
+    def native_value(self) -> int | None:
+        """Return the solar input power in watts."""
+        return self.coordinator.data.solar_power

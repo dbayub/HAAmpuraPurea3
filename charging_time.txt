@@ -1,0 +1,5 @@
+Time		Percent		Solar Input
+13:25		60		507w
+13:32		61		511w
+13:36		62		510w
+13:39		63		508w

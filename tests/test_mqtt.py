@@ -97,6 +97,7 @@ class MqttCoordinatorTests(unittest.IsolatedAsyncioTestCase):
             "homeassistant",
             "homeassistant.components",
             "homeassistant.components.mqtt",
+            "homeassistant.components.sensor",
             "homeassistant.components.switch",
             "homeassistant.config_entries",
             "homeassistant.const",
@@ -121,6 +122,8 @@ class MqttCoordinatorTests(unittest.IsolatedAsyncioTestCase):
         sys.modules["homeassistant.const"].Platform = types.SimpleNamespace(
             SENSOR="sensor", SWITCH="switch"
         )
+        sys.modules["homeassistant.const"].PERCENTAGE = "%"
+        sys.modules["homeassistant.const"].UnitOfPower = types.SimpleNamespace(WATT="W")
         sys.modules["homeassistant.core"].HomeAssistant = object
         sys.modules["homeassistant.core"].callback = lambda fn: fn
         sys.modules["homeassistant.exceptions"].ConfigEntryError = type(
@@ -143,6 +146,10 @@ class MqttCoordinatorTests(unittest.IsolatedAsyncioTestCase):
         sys.modules["homeassistant.components.switch"].SwitchEntity = type(
             "SwitchEntity", (), {}
         )
+        sensor = sys.modules["homeassistant.components.sensor"]
+        sensor.SensorEntity = type("SensorEntity", (), {})
+        sensor.SensorDeviceClass = types.SimpleNamespace(BATTERY="battery", POWER="power")
+        sensor.SensorStateClass = types.SimpleNamespace(MEASUREMENT="measurement")
         sys.modules["homeassistant.helpers.device_registry"].DeviceInfo = dict
         sys.modules["homeassistant.helpers.entity_platform"].AddEntitiesCallback = object
         _load_module("const")
@@ -173,19 +180,20 @@ class MqttCoordinatorTests(unittest.IsolatedAsyncioTestCase):
             encoding=None,
         )
         payload = _nova(
-            bytes.fromhex("0f 00 ff 00 00 00 01 00 64")
+            bytes.fromhex("05 00 ff 00 00 00 16 00 76 02") + bytes(20)
+            + bytes.fromhex("0f 00 ff 00 00 00 01 00 64")
             + bytes.fromhex("04 00 ff 00 00 00 0f 00")
             + b"AMP24902000087\x00"
         )
         coordinator._handle_message(_message(payload))
-        self.assertEqual(coordinator.data.battery_percentage, 100)
+        self.assertEqual(coordinator.data.battery_percentage, 63.0)
         self.assertEqual(coordinator.data.serial, "AMP24902000087")
         self.assertEqual(coordinator.data.notification_length, len(payload))
 
         coordinator._handle_message(
             _message(_nova(bytes.fromhex("0a 00 ff 80 00 00 00 00")))
         )
-        self.assertEqual(coordinator.data.battery_percentage, 100)
+        self.assertEqual(coordinator.data.battery_percentage, 63.0)
         self.assertEqual(coordinator.data.serial, "AMP24902000087")
 
         coordinator._connection_changed(False)
@@ -199,13 +207,49 @@ class MqttCoordinatorTests(unittest.IsolatedAsyncioTestCase):
     async def test_invalid_payloads_do_not_overwrite_state(self):
         coordinator = self.module.AmpauraCoordinator(self.hass, self.entry)
         coordinator._handle_message(
-            _message(_nova(bytes.fromhex("0f 00 ff 00 00 00 01 00 43")))
+            _message(
+                _nova(bytes.fromhex("05 00 ff 00 00 00 16 00 9e 02") + bytes(20))
+            )
         )
         with self.assertLogs(self.module.__name__, level="WARNING"):
             coordinator._handle_message(_message(b"bad"))
             coordinator._handle_message(_message("not bytes"))
         self.assertEqual(coordinator.data.battery_percentage, 67)
         self.assertEqual(coordinator.updates, 1)
+
+    async def test_solar_power_updates_and_preserves_zero(self):
+        coordinator = self.module.AmpauraCoordinator(self.hass, self.entry)
+
+        def solar_record(watts):
+            return (
+                bytes.fromhex("23 00 ff 00 00 00 36 00")
+                + bytes(7)
+                + watts.to_bytes(2, "little")
+                + bytes(45)
+            )
+
+        coordinator._handle_message(_message(_nova(solar_record(511))))
+        self.assertEqual(coordinator.data.solar_power, 511)
+        coordinator._handle_message(
+            _message(_nova(bytes.fromhex("0e 00 ff 00 00 00 01 00 00")))
+        )
+        self.assertEqual(coordinator.data.solar_power, 511)
+        coordinator._handle_message(_message(_nova(solar_record(0))))
+        self.assertEqual(coordinator.data.solar_power, 0)
+
+    async def test_solar_sensor_exposes_reported_watts(self):
+        sensor = _load_module("sensor")
+        coordinator = self.module.AmpauraCoordinator(self.hass, self.entry)
+        coordinator.data = self.module.ApplianceData(solar_power=508)
+        self.entry.entry_id = "entry-1"
+        hass = types.SimpleNamespace(data={"ampaura_purea3": {"entry-1": coordinator}})
+        add_entities = Mock()
+        await sensor.async_setup_entry(hass, self.entry, add_entities)
+        solar = add_entities.call_args.args[0][2]
+        self.assertEqual(solar.native_value, 508)
+        self.assertEqual(solar._attr_device_class, "power")
+        self.assertEqual(solar._attr_native_unit_of_measurement, "W")
+        self.assertEqual(solar._attr_state_class, "measurement")
 
     async def test_switch_commands_preserve_bits_and_serialize(self):
         coordinator = self.module.AmpauraCoordinator(self.hass, self.entry)
