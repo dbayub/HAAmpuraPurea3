@@ -41,9 +41,8 @@ Avoid controlling outputs from another client at the same time: its changes
 could occur between the latest telemetry and a command. **Output control is
 experimental and failed in the captured Home Assistant tests**: the station
 received the MQTT messages but did not acknowledge the commands or change its
-reported output state. Those tests used MQTT QoS 1; commands now use QoS 2,
-matching successful app traffic. This change has not yet been tested on the
-station, and other command differences may remain. The app capture includes
+reported output state. Tests with both MQTT QoS 1 and QoS 2 failed; the cause
+remains unknown. The app capture includes
 acknowledgments but no subsequent periodic output telemetry, so a command may
 still time out even if the station acts on it.
 
