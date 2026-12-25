@@ -196,7 +196,7 @@ class AmpauraCoordinator(DataUpdateCoordinator[ApplianceData]):
                     build_output_command(
                         target, secrets.token_bytes(4), self._request_id
                     ),
-                    qos=1,
+                    qos=2,
                     retain=False,
                 )
                 async with asyncio.timeout(_COMMAND_TIMEOUT):

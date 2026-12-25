@@ -260,7 +260,7 @@ class MqttCoordinatorTests(unittest.IsolatedAsyncioTestCase):
 
         async def publish(_hass, topic, _payload, **kwargs):
             self.assertEqual(topic, "EMS-PUB/49152/device123")
-            self.assertEqual(kwargs, {"qos": 1, "retain": False})
+            self.assertEqual(kwargs, {"qos": 2, "retain": False})
             if self.mqtt.async_publish.await_count == 1:
                 first_published.set()
             else:

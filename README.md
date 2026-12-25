@@ -38,9 +38,14 @@ Commands preserve the most recently reported states of the other outputs and
 wait up to 40 seconds for an acknowledgment and subsequent matching telemetry.
 A failed or timed-out command requires fresh telemetry before another attempt.
 Avoid controlling outputs from another client at the same time: its changes
-could occur between the latest telemetry and a command. Commands use a random
-four-byte header field; operation with the station has not been independently
-verified by this integration.
+could occur between the latest telemetry and a command. **Output control is
+experimental and failed in the captured Home Assistant tests**: the station
+received the MQTT messages but did not acknowledge the commands or change its
+reported output state. Those tests used MQTT QoS 1; commands now use QoS 2,
+matching successful app traffic. This change has not yet been tested on the
+station, and other command differences may remain. The app capture includes
+acknowledgments but no subsequent periodic output telemetry, so a command may
+still time out even if the station acts on it.
 
 Lighting commands, charging controls, and historical statistics are not exposed
 because their framing and field meanings have not been verified. Raw payloads
